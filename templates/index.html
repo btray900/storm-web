@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storm Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌩️</text></svg>">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🌩️ Storm Dashboard</h1>
+            <p>Weather Monitoring & System Access</p>
+        </header>
+
+        <nav class="dashboard-links">
+            <a href="http://{{ request.host.split(':')[0] }}:5000" class="dashboard-link" target="_blank">
+                📊 Main Dashboard
+            </a>
+            <a href="http://{{ request.host.split(':')[0] }}:8080" class="dashboard-link primary" target="_blank">
+                🖥️ InkyPi Dashboard
+            </a>
+        </nav>
+
+        <section class="weather-section">
+            <h2 class="weather-title">🌤️ Live Weather Display</h2>
+            <div class="weather-image-container">
+                <div class="refresh-indicator" id="refreshIndicator">
+                    🔄 Refreshing...
+                </div>
+                <img 
+                    src="{{ url_for('weather_image') }}" 
+                    alt="Weather Display" 
+                    class="weather-image" 
+                    id="weatherImage"
+                    onerror="this.parentElement.innerHTML='<div class=&quot;error-message&quot;>⚠️ Weather image not available<br><small>Make sure the InkyPi service is running and generating weather images</small></div>'"
+                >
+            </div>
+            <div class="last-updated" id="lastUpdated">
+                Last updated: <span id="updateTime">Loading...</span>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Auto-refresh the weather image every 5 minutes (300,000 ms)
+        const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
+        
+        function updateWeatherImage() {
+            const weatherImage = document.getElementById('weatherImage');
+            const refreshIndicator = document.getElementById('refreshIndicator');
+            const updateTime = document.getElementById('updateTime');
+            
+            // Show refresh indicator
+            refreshIndicator.classList.add('show');
+            weatherImage.classList.add('loading');
+            
+            // Create a new image with timestamp to bypass cache
+            const timestamp = new Date().getTime();
+            const newSrc = `{{ url_for('weather_image') }}?t=${timestamp}`;
+            
+            // Create a new image object to preload
+            const newImage = new Image();
+            
+            newImage.onload = function() {
+                // Update the main image source
+                weatherImage.src = newSrc;
+                weatherImage.classList.remove('loading');
+                refreshIndicator.classList.remove('show');
+                
+                // Update timestamp
+                updateTime.textContent = new Date().toLocaleString();
+            };
+            
+            newImage.onerror = function() {
+                weatherImage.classList.remove('loading');
+                refreshIndicator.classList.remove('show');
+                console.error('Failed to load weather image');
+            };
+            
+            // Start loading the new image
+            newImage.src = newSrc;
+        }
+        
+        // Set initial update time
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('updateTime').textContent = new Date().toLocaleString();
+            
+            // Set up auto-refresh
+            setInterval(updateWeatherImage, REFRESH_INTERVAL);
+        });
+        
+        // Manual refresh when clicking the image
+        document.getElementById('weatherImage').addEventListener('click', function() {
+            updateWeatherImage();
+        });
+        
+        // Keyboard shortcut for refresh (F5 or R key)
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'F5' || (event.key === 'r' && (event.ctrlKey || event.metaKey))) {
+                event.preventDefault();
+                updateWeatherImage();
+            }
+        });
+        
+        // Page visibility API to refresh when tab becomes visible
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                // Small delay to ensure page is fully visible
+                setTimeout(updateWeatherImage, 1000);
+            }
+        });
+        
+        console.log('Storm Dashboard loaded - Weather image will refresh every 5 minutes');
+    </script>
+</body>
+</html>
