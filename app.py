@@ -10,8 +10,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Path to the InkyPi weather image
-WEATHER_IMAGE_PATH = "../src/static/images/plugins"
-WEATHER_IMAGE_FILE = "weather_Weather_Instance.png"
+WEATHER_IMAGE_PATH = "/home/admin/repos/InkyPi/src/static/images/plugins/"
+WEATHER_IMAGE_FILE = "weather_PiWeather.png"
 
 
 @app.route("/")
